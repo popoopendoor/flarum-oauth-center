@@ -1,6 +1,5 @@
 import app from 'flarum/forum/app';
 import IndexPage from 'flarum/forum/components/IndexPage';
-import LogInModal from 'flarum/forum/components/LogInModal';
 import extractText from 'flarum/common/utils/extractText';
 import Tooltip from 'flarum/common/components/Tooltip';
 import Button from 'flarum/common/components/Button';
@@ -22,7 +21,7 @@ export default class AuthorizePage extends IndexPage {
   oninit(vnode) {
     super.oninit(vnode);
     if (!app.session.user) {
-      setTimeout(() => app.modal.show(LogInModal), 500);
+      setTimeout(() => app.modal.show(() => import('flarum/forum/components/LogInModal')), 500);
     }
 
     this.display_mode = app.forum.attribute('foskym-oauth-center.display_mode') || 'box';
