@@ -1,18 +1,16 @@
 import app from 'flarum/forum/app';
-import {extend} from 'flarum/common/extend';
-import Page from 'flarum/common/components/Page';
 import IndexPage from 'flarum/forum/components/IndexPage';
 import LogInModal from 'flarum/forum/components/LogInModal';
 import extractText from 'flarum/common/utils/extractText';
 import Tooltip from 'flarum/common/components/Tooltip';
 import Button from 'flarum/common/components/Button';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
-import avatar from 'flarum/common/helpers/avatar';
+import Avatar from 'flarum/common/components/Avatar';
 
 import ScopeComponent from '../ScopeComponent';
 
 export default class AuthorizePage extends IndexPage {
-  params = [];
+  params = {};
   client = null;
   scopes = null;
   client_scope = [];
@@ -38,10 +36,7 @@ export default class AuthorizePage extends IndexPage {
 
     this.params = params;
 
-    Promise.all([
-      app.store.find('oauth-clients', params.client_id),
-      app.store.find('oauth-scopes')
-    ]).then(([client, scopes]) => {
+    Promise.all([app.store.find('oauth-clients', params.client_id), app.store.find('oauth-scopes')]).then(([client, scopes]) => {
       if (!client) {
         m.route.set('/');
         return;
@@ -50,7 +45,7 @@ export default class AuthorizePage extends IndexPage {
       this.client = client;
       this.scopes = scopes;
 
-      let uris = this.client.redirect_uri().split(' ');
+      let uris = (this.client.redirect_uri() || '').split(' ');
 
       if (app.forum.attribute('foskym-oauth-center.require_exact_redirect_uri') && !uris.includes(params.redirect_uri)) {
         m.route.set('/');
@@ -69,10 +64,10 @@ export default class AuthorizePage extends IndexPage {
 
       let scopes_temp = params.scope ? params.scope.split(' ') : (this.client.scope() || '').split(' ');
 
-      let default_scopes = this.scopes.filter(scope => scope.is_default() === 1).map(scope => scope.scope());
+      let default_scopes = this.scopes.filter((scope) => Number(scope.is_default()) === 1).map((scope) => scope.scope());
 
       this.client_scope = scopes_temp.filter((scope, index) => scopes_temp.indexOf(scope) === index);
-      this.client_scope = this.client_scope.concat(default_scopes).filter(scope => scope !== '');
+      this.client_scope = this.client_scope.concat(default_scopes).filter((scope) => scope !== '');
 
       this.loading = false;
       m.redraw();
@@ -86,65 +81,79 @@ export default class AuthorizePage extends IndexPage {
 
   view() {
     if (!this.client || this.loading) {
-      return <LoadingIndicator/>;
+      return <LoadingIndicator />;
     }
+
+    const basePath = app.forum.attribute('basePath') || '';
+
     return (
       <div className="AuthorizePage">
         <div className="container">
-          <div class="oauth-area">
-            <div class={'oauth-main oauth-' + this.display_mode}>
-              <div class="oauth-header">
+          <div className="oauth-area">
+            <div className={'oauth-main oauth-' + this.display_mode}>
+              <div className="oauth-header">
                 <h2>{app.forum.attribute('title')}</h2>
                 <p>
-                  {app.translator.trans('foskym-oauth-center.forum.authorize.access')} <Tooltip text={this.client.client_desc()} position="bottom">
-                    <a href={this.client.client_home()} target="_blank">{this.client.client_name()}</a>
+                  {app.translator.trans('foskym-oauth-center.forum.authorize.access')}{' '}
+                  <Tooltip text={this.client.client_desc() || ''} position="bottom">
+                    <a href={this.client.client_home()} target="_blank">
+                      {this.client.client_name()}
+                    </a>
                   </Tooltip>
                 </p>
-
               </div>
-              <div class="oauth-body">
-
-                <div class="oauth-user">
-                  {avatar(app.session.user, {className: 'oauth-avatar'})}
-                  <div class="oauth-username">
-                    <b>{app.session.user.username()}</b>
-                    <span>{app.session.user.displayName()}</span>
+              <div className="oauth-body">
+                {app.session.user ? (
+                  <div className="oauth-user">
+                    <Avatar user={app.session.user} className="oauth-avatar" />
+                    <div className="oauth-username">
+                      <b>{app.session.user.username()}</b>
+                      <span>{app.session.user.displayName()}</span>
+                    </div>
                   </div>
-                </div>
+                ) : null}
 
-                <div class="oauth-info">
-                  <Tooltip text={app.forum.attribute('title')}>
-                    <img src={app.forum.attribute('faviconUrl')} alt="favicon"/>
+                <div className="oauth-info">
+                  <Tooltip text={app.forum.attribute('title') || ''}>
+                    <img src={app.forum.attribute('faviconUrl')} alt="favicon" />
                   </Tooltip>
-                  <i class="fas fa-exchange-alt fa-2x"></i>
-                  <Tooltip text={this.client.client_desc()}>
-                    <img src={this.client.client_icon()} alt="client_icon"/>
+                  <i className="fas fa-exchange-alt fa-2x"></i>
+                  <Tooltip text={this.client.client_desc() || ''}>
+                    <img src={this.client.client_icon()} alt="client_icon" />
                   </Tooltip>
                   <span>{this.client.client_name()}</span>
                 </div>
-                <div class="oauth-scope-area">
+                <div className="oauth-scope-area">
                   <h3>{app.translator.trans('foskym-oauth-center.forum.authorize.require_these_scopes')}</h3>
-                  {
-                    this.client_scope
-                      .filter(scope => scope)
-                      .map(scope => {
-                        let scope_info = this.scopes.find(s => s.scope() === scope);
-                        return scope_info && <ScopeComponent scope={scope_info} client={this.client} />;
-                      })
-                  }
+                  {this.client_scope
+                    .filter((scope) => scope)
+                    .map((scope) => {
+                      let scope_info = this.scopes.find((s) => s.scope() === scope);
+                      return scope_info && <ScopeComponent scope={scope_info} client={this.client} />;
+                    })}
                 </div>
-                <form class="oauth-form" method="post" id="form" action="/oauth/authorize" onsubmit={this.onsubmit.bind(this)}>
-                  {Object.keys(this.params).map(key => (
+                <form className="oauth-form" method="post" id="form" action={basePath + '/oauth/authorize'} onsubmit={this.onsubmit.bind(this)}>
+                  {Object.keys(this.params).map((key) => (
                     <input type="hidden" name={key} value={this.params[key]} />
                   ))}
-                  <input type="hidden" name="is_authorized" value={this.is_authorized}/>
-                  <div class="oauth-form-item oauth-btn-group">
-                    <Button className="Button" type="submit" style="width: 50%;" onclick={this.deny.bind(this)}
-                            loading={this.submit_loading}>
+                  <input type="hidden" name="is_authorized" value={this.is_authorized} />
+                  <div className="oauth-form-item oauth-btn-group">
+                    <Button
+                      className="Button"
+                      type="submit"
+                      style="width: 50%;"
+                      onclick={this.deny.bind(this)}
+                      loading={this.submit_loading}
+                    >
                       {app.translator.trans('foskym-oauth-center.forum.authorize.deny')}
                     </Button>
-                    <Button className="Button Button--primary" type="submit" style="width: 50%;"
-                            onclick={this.agree.bind(this)} loading={this.submit_loading}>
+                    <Button
+                      className="Button Button--primary"
+                      type="submit"
+                      style="width: 50%;"
+                      onclick={this.agree.bind(this)}
+                      loading={this.submit_loading}
+                    >
                       {app.translator.trans('foskym-oauth-center.forum.authorize.agree')}
                     </Button>
                   </div>
@@ -156,27 +165,33 @@ export default class AuthorizePage extends IndexPage {
       </div>
     );
   }
-  deny(e) {
+
+  deny() {
     this.is_authorized = false;
   }
-  agree(e) {
+
+  agree() {
     this.is_authorized = true;
   }
 
   onsubmit(e) {
     e.preventDefault();
     this.submit_loading = true;
+    const basePath = app.forum.attribute('basePath') || '';
+
     if (app.forum.attribute('foskym-oauth-center.authorization_method_fetch')) {
-      app.request({
-        method: 'POST',
-        url: '/oauth/authorize/fetch',
-        body: {
-          ...this.params,
-          is_authorized: this.is_authorized,
-        }
-      }).then((params) => {
-        window.location.href = params.location;
-      });
+      app
+        .request({
+          method: 'POST',
+          url: basePath + '/oauth/authorize/fetch',
+          body: {
+            ...this.params,
+            is_authorized: this.is_authorized,
+          },
+        })
+        .then((params) => {
+          window.location.href = params.location;
+        });
     } else {
       e.target.submit();
     }

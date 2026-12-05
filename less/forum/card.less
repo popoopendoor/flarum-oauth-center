@@ -2,8 +2,8 @@
   position: relative;
   margin: 0 auto;
   box-sizing: border-box;
-  box-shadow: 0 0 15px 0 @shadow-color;
-  border-radius: @border-radius;
+  box-shadow: 0 0 15px 0 var(--shadow-color);
+  border-radius: var(--border-radius);
 }
 
 .oauth-main.oauth-card::before {
@@ -14,6 +14,10 @@
   height: 100%;
   background: hsla(0, 0%, 100%, .3);
   border-radius: 12px;
+
+  [data-theme^=dark] & {
+    background: hsla(0, 0%, 0%, .3);
+  }
 }
 
 .oauth-card {
@@ -22,6 +26,6 @@
     flex-direction: row-reverse;
     justify-content: space-between;
     flex-wrap: wrap;
-    border-radius: 0 0 @border-radius @border-radius;
+    border-radius: 0 0 var(--border-radius) var(--border-radius);
   }
 }

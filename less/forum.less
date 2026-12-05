@@ -1,4 +1,4 @@
-@import url('./forum/oauth');
+@import './forum/oauth.less';
 
 .AuthorizedRecords {
   list-style: none;
@@ -24,7 +24,7 @@
         height: 40px;
         margin-right: 10px;
         overflow: hidden;
-        background-color: #f0f0f0;
+        background-color: var(--control-bg);
 
         img {
           width: 100%;
@@ -38,10 +38,9 @@
 
       time {
         font-size: 0.8em;
-        color: #666;
+        color: var(--muted-color);
         float: right;
       }
-
     }
   }
 }

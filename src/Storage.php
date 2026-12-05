@@ -357,7 +357,10 @@ class Storage implements
     public function getUserDetails($username)
     {
         $user = User::where('username', $username)->first();
-        $user->user_id = $user->id;
+        if (!$user) {
+            return false;
+        }
+        $user->setAttribute('user_id', $user->id);
 
         return $user;
     }
@@ -455,7 +458,7 @@ class Storage implements
     {
         $jwt = Models\Jwt::where('client_id', $client_id)->where('subject', $subject)->first();
 
-        return $jwt->public_key;
+        return $jwt ? $jwt->public_key : false;
     }
 
     /**

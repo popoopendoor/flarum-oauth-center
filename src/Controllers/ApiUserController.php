@@ -9,20 +9,18 @@
  * file that was distributed with this source code.
  */
 namespace FoskyM\OAuthCenter\Controllers;
-use Flarum\User\User;
+
 use Flarum\Http\RequestUtil;
-use FoskyM\OAuthCenter\OAuth;
-use Illuminate\Support\Arr;
+use Flarum\Settings\SettingsRepositoryInterface;
+use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use Laminas\Diactoros\Response\JsonResponse;
-use Flarum\Settings\SettingsRepositoryInterface;
-use Flarum\Group\Group;
 
 class ApiUserController implements RequestHandlerInterface
 {
     protected $settings;
+
     public function __construct(SettingsRepositoryInterface $settings)
     {
         $this->settings = $settings;
@@ -31,19 +29,21 @@ class ApiUserController implements RequestHandlerInterface
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $actor = RequestUtil::getActor($request);
-        $actor = $actor->toArray();
+        $attributes = $actor->toArray();
+
         $data = [
-            'id' => $actor['id'],
-            'username' => $actor['username'],
-            'nickname'  => $actor['nickname'],
-            'avatar_url' => $actor['avatar_url'],
-            'email' => $actor['email'],
-            'is_email_confirmed' => $actor['is_email_confirmed'],
-            'joined_at' => $actor['joined_at'],
-            'last_seen_at' => $actor['last_seen_at'],
-            'discussion_count' => $actor['discussion_count'],
-            'comment_count' => $actor['comment_count'],
+            'id' => $attributes['id'] ?? null,
+            'username' => $attributes['username'] ?? null,
+            'nickname' => $attributes['nickname'] ?? null,
+            'avatar_url' => $attributes['avatar_url'] ?? null,
+            'email' => $attributes['email'] ?? null,
+            'is_email_confirmed' => $attributes['is_email_confirmed'] ?? false,
+            'joined_at' => $attributes['joined_at'] ?? null,
+            'last_seen_at' => $attributes['last_seen_at'] ?? null,
+            'discussion_count' => $attributes['discussion_count'] ?? 0,
+            'comment_count' => $attributes['comment_count'] ?? 0,
         ];
+
         return new JsonResponse($data);
     }
 }

@@ -3,19 +3,22 @@ import UserPage from 'flarum/forum/components/UserPage';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import Placeholder from 'flarum/common/components/Placeholder';
 import Button from 'flarum/common/components/Button';
+import extractText from 'flarum/common/utils/extractText';
 
 export default class AuthorizedPage extends UserPage {
   records = [];
   loading = true;
   nomore = false;
   page = 0;
+
   oninit(vnode) {
     super.oninit(vnode);
     this.loadUser(m.route.param('username'));
     this.loadRecords();
   }
+
   loadRecords() {
-    app.store.find('oauth-records', { page: this.page }).then((records) => {
+    app.store.find('oauth-records', { page: { offset: this.page * 10, limit: 10 } }).then((records) => {
       this.records = this.records.concat(records);
       this.loading = false;
       if (records.length < 10) {
@@ -24,16 +27,18 @@ export default class AuthorizedPage extends UserPage {
       m.redraw();
     });
   }
+
   loadMore() {
-    this.loadRecords((this.page += 1));
+    this.page += 1;
+    this.loadRecords();
   }
+
   content() {
     if (this.records.length === 0) {
       return <Placeholder text={app.translator.trans('foskym-oauth-center.forum.authorized.no_records')} />;
     }
 
     let allow_delete = app.forum.attribute('foskym-oauth-center.allow_delete_records');
-    console.log(allow_delete);
 
     return (
       <div className="AuthorizedPage">
@@ -41,7 +46,7 @@ export default class AuthorizedPage extends UserPage {
           <Button
             className={'Button Button--danger'}
             onclick={() => {
-              window.confirm(app.translator.trans('foskym-oauth-center.forum.authorized.delete_all_confirm')) &&
+              window.confirm(extractText(app.translator.trans('foskym-oauth-center.forum.authorized.delete_all_confirm'))) &&
                 app
                   .request({
                     url: app.forum.attribute('apiUrl') + '/oauth-records/user',
@@ -50,7 +55,8 @@ export default class AuthorizedPage extends UserPage {
                   .then(() => {
                     this.records = [];
                     this.nomore = false;
-                    this.loadMore();
+                    this.page = 0;
+                    this.loadRecords();
                   });
             }}
           >
@@ -59,41 +65,46 @@ export default class AuthorizedPage extends UserPage {
         )}
 
         <ul className="AuthorizedRecords">
-          {this.records.map((record) => (
-            <li className="AuthorizedRecord">
-              <div className="AuthorizedRecord-content">
-                <div className="AuthorizedRecord-left">
-                  <img className="AuthorizedRecord-icon" src={record.attribute('client').client_icon} alt="client_icon" />
-                  <div className="AuthorizedRecord-info">
-                    <h3>
-                      <a href={record.attribute('client').client_home} target="_blank">
-                        {record.attribute('client').client_name}
-                      </a>
-                    </h3>
-                    <p>{record.attribute('client').client_desc}</p>
+          {this.records.map((record) => {
+            const client = record.attribute('client') || {};
+            const authorizedAt = record.authorized_at();
+
+            return (
+              <li className="AuthorizedRecord">
+                <div className="AuthorizedRecord-content">
+                  <div className="AuthorizedRecord-left">
+                    <img className="AuthorizedRecord-icon" src={client.client_icon} alt="client_icon" />
+                    <div className="AuthorizedRecord-info">
+                      <h3>
+                        <a href={client.client_home} target="_blank">
+                          {client.client_name}
+                        </a>
+                      </h3>
+                      <p>{client.client_desc}</p>
+                    </div>
+                  </div>
+                  <div className="AuthorizedRecord-right">
+                    <time>{authorizedAt ? authorizedAt.toLocaleString() : ''}</time>
+
+                    {allow_delete && (
+                      <Button
+                        className={'Button Button--danger Button--small'}
+                        onclick={() => {
+                          record.delete().then(() => {
+                            this.records = this.records.filter((r) => r !== record);
+                            m.redraw();
+                          });
+                        }}
+                      >
+                        {app.translator.trans('foskym-oauth-center.forum.authorized.delete_button')}
+                      </Button>
+                    )}
                   </div>
                 </div>
-                <div className="AuthorizedRecord-right">
-                  <time>{record.authorized_at().toLocaleString()}</time>
-
-                  {allow_delete && (
-                    <Button
-                      className={'Button Button--danger Button--small'}
-                      onclick={() => {
-                        record.delete().then(() => {
-                          this.records = this.records.filter((r) => r !== record);
-                          m.redraw();
-                        });
-                      }}
-                    >
-                      {app.translator.trans('foskym-oauth-center.forum.authorized.delete_button')}
-                    </Button>
-                  )}
-                </div>
-              </div>
-              <hr />
-            </li>
-          ))}
+                <hr />
+              </li>
+            );
+          })}
         </ul>
 
         {this.loading && <LoadingIndicator display="block" />}

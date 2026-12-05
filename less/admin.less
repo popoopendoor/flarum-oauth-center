@@ -11,16 +11,15 @@
   }
 
   .oauth-menu {
-    background: @control-bg;
+    background: var(--control-bg);
     margin-bottom: 15px;
-
 
     .Button {
       padding: 12px 13px;
       border-radius: 0;
 
       &.item-selected {
-        background: darken(@control-bg, 10%);
+        background: var(--control-bg-shaded);
       }
     }
   }
@@ -47,13 +46,13 @@
     }
 
     .FormControl {
-      background: @body-bg;
-      border-color: @control-bg;
+      background: var(--body-bg);
+      border-color: var(--control-bg);
 
       // We set the same as Flarum default, but with more specificity
       &:focus,
       &.focus {
-        border-color: @primary-color;
+        border-color: var(--primary-color);
       }
     }
   }

@@ -9,8 +9,9 @@
  * file that was distributed with this source code.
  */
 namespace FoskyM\OAuthCenter\Controllers;
-use Flarum\User\User;
+
 use Flarum\Http\RequestUtil;
+use Flarum\Settings\SettingsRepositoryInterface;
 use FoskyM\OAuthCenter\Models\Record;
 use FoskyM\OAuthCenter\OAuth;
 use Illuminate\Support\Arr;
@@ -18,13 +19,11 @@ use Laminas\Diactoros\Response\HtmlResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use Laminas\Diactoros\Response\JsonResponse;
-use Flarum\Settings\SettingsRepositoryInterface;
-use Flarum\Group\Group;
 
 class AuthorizeController implements RequestHandlerInterface
 {
     protected $settings;
+
     public function __construct(SettingsRepositoryInterface $settings)
     {
         $this->settings = $settings;
@@ -39,28 +38,38 @@ class AuthorizeController implements RequestHandlerInterface
             return new HtmlResponse('Don\'t have the permissions of oauth');
         }
 
-        $params = $request->getParsedBody();
+        $params = (array) $request->getParsedBody();
 
         $oauth = new OAuth($this->settings);
         $server = $oauth->server();
-        $request = $oauth->request()::createFromGlobals();
-        $response = $oauth->response();
+        $oauthRequest = $oauth->request()::createFromGlobals();
+        $oauthResponse = $oauth->response();
 
-        if (!$server->validateAuthorizeRequest($request, $response)) {
-			$response->send();
-			die;
+        if (!$server->validateAuthorizeRequest($oauthRequest, $oauthResponse)) {
+            return new HtmlResponse(
+                (string) $oauthResponse->getResponseBody(),
+                $oauthResponse->getStatusCode(),
+                $oauthResponse->getHttpHeaders()
+            );
         }
 
-        $is_authorized = (bool) Arr::get($params, 'is_authorized', 0);
-		if ($is_authorized) {
-			Record::create([
-				'client_id' => Arr::get($params, 'client_id'),
-				'user_id' => $actor->id,
-				'authorized_at' => date('Y-m-d H:i:s')
-			]);
-		}
-        $server->handleAuthorizeRequest($request, $response, $is_authorized, $actor->id);
-		$response->send();
-		die;
+        $rawAuthorized = Arr::get($params, 'is_authorized', false);
+        $isAuthorized = filter_var($rawAuthorized, FILTER_VALIDATE_BOOLEAN);
+
+        if ($isAuthorized) {
+            Record::create([
+                'client_id' => Arr::get($params, 'client_id'),
+                'user_id' => $actor->id,
+                'authorized_at' => date('Y-m-d H:i:s'),
+            ]);
+        }
+
+        $server->handleAuthorizeRequest($oauthRequest, $oauthResponse, $isAuthorized, $actor->id);
+
+        return new HtmlResponse(
+            (string) $oauthResponse->getResponseBody(),
+            $oauthResponse->getStatusCode(),
+            $oauthResponse->getHttpHeaders()
+        );
     }
 }

@@ -10,8 +10,9 @@
     "type": "flarum-extension",
     "license": "MIT",
     "require": {
-        "flarum/core": "^1.8",
-        "bshaffer/oauth2-server-php": "*"
+        "php": "^8.3",
+        "flarum/core": "^2.0.0",
+        "bshaffer/oauth2-server-php": "^1.14"
     },
     "authors": [
         {
@@ -27,6 +28,9 @@
         }
     },
     "extra": {
+        "branch-alias": {
+            "dev-flarum-2": "2.0.x-dev"
+        },
         "flarum-extension": {
             "title": "OAuth Center",
             "category": "",
@@ -78,6 +82,6 @@
         "test:setup": "Sets up a database for use with integration tests. Execute this only once."
     },
     "require-dev": {
-        "flarum/testing": "^1.0.0"
+        "flarum/testing": "^2.0.0"
     }
 }

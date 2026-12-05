@@ -1,8 +1,9 @@
 import app from 'flarum/admin/app';
-import Modal from 'flarum/common/components/Modal';
+import FormModal from 'flarum/common/components/FormModal';
 import Button from 'flarum/common/components/Button';
 import Stream from 'flarum/common/utils/Stream';
-export default class EditClientModal extends Modal {
+
+export default class EditClientModal extends FormModal {
   oninit(vnode) {
     super.oninit(vnode);
 
@@ -17,7 +18,7 @@ export default class EditClientModal extends Modal {
       'client_name',
       'client_desc',
       'client_icon',
-      'client_home'
+      'client_home',
     ];
 
     this.values = this.fields.reduce((values, key) => {
@@ -37,34 +38,35 @@ export default class EditClientModal extends Modal {
   content() {
     return (
       <div className="Modal-body">
-        <form onsubmit={this.onsubmit.bind(this)}>
-          <div className="OAuthCenter-Columns">
-            <div className="OAuthCenter-Column">
-              {this.fields.slice(0, 5).map(key =>
-                <div className="Form-group">
-                  <label>{app.translator.trans('foskym-oauth-center.admin.clients.' + key)}</label>
-                  <input className="FormControl" bidi={this.values[key]} />
-                </div>
-              )}
-            </div>
-            <div className="OAuthCenter-Column">
-              {this.fields.slice(5, 9).map(key =>
-                <div className="Form-group">
-                  <label>{app.translator.trans('foskym-oauth-center.admin.clients.' + key)}</label>
-                  <input className="FormControl" bidi={this.values[key]} />
-                </div>
-              )}
-            </div>
+        <div className="OAuthCenter-Columns">
+          <div className="OAuthCenter-Column">
+            {this.fields.slice(0, 5).map((key) => (
+              <div className="Form-group">
+                <label>{app.translator.trans('foskym-oauth-center.admin.clients.' + key)}</label>
+                <input className="FormControl" bidi={this.values[key]} />
+              </div>
+            ))}
           </div>
+          <div className="OAuthCenter-Column">
+            {this.fields.slice(5, 9).map((key) => (
+              <div className="Form-group">
+                <label>{app.translator.trans('foskym-oauth-center.admin.clients.' + key)}</label>
+                <input className="FormControl" bidi={this.values[key]} />
+              </div>
+            ))}
+          </div>
+        </div>
 
-          <div className="Form-group">
-            {Button.component({
+        <div className="Form-group">
+          {Button.component(
+            {
               type: 'submit',
               className: 'Button Button--primary Button--block EditClientModal-save',
               loading: this.loading,
-            }, app.translator.trans('core.admin.settings.submit_button'))}
-          </div>
-        </form>
+            },
+            app.translator.trans('core.admin.settings.submit_button')
+          )}
+        </div>
       </div>
     );
   }
@@ -79,10 +81,16 @@ export default class EditClientModal extends Modal {
       return data;
     }, {});
 
-    this.client.save(clientData).then(() => {
-      this.loading = false;
-      m.redraw();
-      this.hide();
-    });
+    this.client
+      .save(clientData, { errorHandler: this.onerror.bind(this) })
+      .then(() => {
+        this.loading = false;
+        m.redraw();
+        this.hide();
+      })
+      .catch(() => {
+        this.loading = false;
+        m.redraw();
+      });
   }
 }

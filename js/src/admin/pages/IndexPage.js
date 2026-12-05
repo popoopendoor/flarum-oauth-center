@@ -6,6 +6,7 @@ import saveSettings from 'flarum/admin/utils/saveSettings';
 import Stream from 'flarum/common/utils/Stream';
 import Select from 'flarum/common/components/Select';
 import Switch from 'flarum/common/components/Switch';
+import extractText from 'flarum/common/utils/extractText';
 
 export default class IndexPage extends Page {
   oninit(vnode) {
@@ -73,7 +74,7 @@ export default class IndexPage extends Page {
             <input
               className="FormControl"
               bidi={this.values['foskym-oauth-center.' + this.fields[1]]}
-              placeholder={app.translator.trans(`foskym-oauth-center.admin.settings.${this.fields[1]}`)}
+              placeholder={extractText(app.translator.trans(`foskym-oauth-center.admin.settings.${this.fields[1]}`))}
               required
             />,
             <div className="helpText">{app.translator.trans(`foskym-oauth-center.admin.settings.${this.fields[1]}`)}</div>,
@@ -92,7 +93,7 @@ export default class IndexPage extends Page {
           <Button
             className={'Button Button--danger'}
             onclick={() => {
-              window.confirm(app.translator.trans('foskym-oauth-center.admin.action.delete_all_records_confirm')) &&
+              window.confirm(extractText(app.translator.trans('foskym-oauth-center.admin.action.delete_all_records_confirm'))) &&
                 app
                   .request({
                     method: 'DELETE',

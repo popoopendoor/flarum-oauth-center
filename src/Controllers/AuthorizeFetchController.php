@@ -9,21 +9,21 @@
  * file that was distributed with this source code.
  */
 namespace FoskyM\OAuthCenter\Controllers;
-use Flarum\User\User;
+
 use Flarum\Http\RequestUtil;
+use Flarum\Settings\SettingsRepositoryInterface;
 use FoskyM\OAuthCenter\Models\Record;
 use FoskyM\OAuthCenter\OAuth;
 use Illuminate\Support\Arr;
+use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use Laminas\Diactoros\Response\JsonResponse;
-use Flarum\Settings\SettingsRepositoryInterface;
-use Flarum\Group\Group;
 
 class AuthorizeFetchController implements RequestHandlerInterface
 {
     protected $settings;
+
     public function __construct(SettingsRepositoryInterface $settings)
     {
         $this->settings = $settings;
@@ -35,34 +35,37 @@ class AuthorizeFetchController implements RequestHandlerInterface
         $actor->assertRegistered();
 
         if (!$actor->hasPermission('foskym-oauth-center.use-oauth')) {
-            return new JsonResponse([ 'error' => 'no_permission', 'error_description' => 'Don\'t have the permissions of oauth' ]);
+            return new JsonResponse(['error' => 'no_permission', 'error_description' => 'Don\'t have the permissions of oauth']);
         }
 
-        $params = $request->getParsedBody();
+        $params = (array) $request->getParsedBody();
 
         $oauth = new OAuth($this->settings);
         $server = $oauth->server();
-        $request = $oauth->request()::createFromGlobals();
-        $response = $oauth->response();
+        $oauthRequest = $oauth->request()::createFromGlobals();
+        $oauthResponse = $oauth->response();
 
-        if (!$server->validateAuthorizeRequest($request, $response)) {
-            return new JsonResponse(json_decode($response->getResponseBody(), true));
+        if (!$server->validateAuthorizeRequest($oauthRequest, $oauthResponse)) {
+            return new JsonResponse(json_decode((string) $oauthResponse->getResponseBody(), true) ?? []);
         }
 
-        $is_authorized = Arr::get($params, 'is_authorized', 0);
-        $server->handleAuthorizeRequest($request, $response, $is_authorized, $actor->id);
-        if ($is_authorized) {
-			Record::create([
-				'client_id' => Arr::get($params, 'client_id'),
-				'user_id' => $actor->id,
-				'authorized_at' => date('Y-m-d H:i:s')
-			]);
-//            $code = substr($response->getHttpHeader('Location'), strpos($response->getHttpHeader('Location'), 'code=') + 5, 40);
+        $rawAuthorized = Arr::get($params, 'is_authorized', false);
+        $isAuthorized = filter_var($rawAuthorized, FILTER_VALIDATE_BOOLEAN);
+
+        $server->handleAuthorizeRequest($oauthRequest, $oauthResponse, $isAuthorized, $actor->id);
+
+        if ($isAuthorized) {
+            Record::create([
+                'client_id' => Arr::get($params, 'client_id'),
+                'user_id' => $actor->id,
+                'authorized_at' => date('Y-m-d H:i:s'),
+            ]);
+
             return new JsonResponse([
-                'location'  =>  $response->getHttpHeader('Location')
+                'location' => $oauthResponse->getHttpHeader('Location'),
             ]);
         }
 
-        return new JsonResponse(json_decode($response->getResponseBody(), true));
+        return new JsonResponse(json_decode((string) $oauthResponse->getResponseBody(), true) ?? []);
     }
 }
